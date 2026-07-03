@@ -7,6 +7,7 @@ use App\Models\Ad;
 use App\Models\Center\Center;
 use App\Models\ManageSubservice;
 use App\Models\Offer;
+use App\Models\Reservation;
 use App\Models\Section;
 use App\Models\Service;
 use App\Models\Subservice;
@@ -33,7 +34,14 @@ class DashboardService extends Service
             'services' => $this->fetchServices($search),
             'centers' => $this->fetchCenters($search, $filter),
             'sub_services_has_points' => $this->fetchSubservicesHasPoints($search),
+            'completed_reservation_count' =>$this->countReservation(),
         ];
+    }
+
+    public function countReservation()
+    {
+        $reservationsCount = Reservation::where('status','completed')->count();
+        return $reservationsCount;
     }
 
     protected function fetchOffers($search = null)

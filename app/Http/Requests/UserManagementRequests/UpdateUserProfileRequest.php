@@ -48,7 +48,7 @@ class UpdateUserProfileRequest extends FormRequest
     {
         return [
             'name' => 'اسم المستخدم',
-            'phone' => 'رقم الواتساب',
+            'phone' => 'الرقم',
             'avatar' => 'الصورة الشخصية',
         ];
     }
@@ -62,9 +62,9 @@ class UpdateUserProfileRequest extends FormRequest
         return [
             'name.string' => 'اسم المستخدم يجب أن يكون نصًا.',
             'name.max' => 'اسم المستخدم لا يجب أن يتجاوز 255 حرفًا.',
-            'phone.string' => 'رقم الواتساب يجب أن يكون نصًا.',
-            'phone.max' => 'رقم الواتساب لا يجب أن يتجاوز 255 حرفًا.',
-            'phone.unique' => 'رقم الواتساب مستخدم بالفعل.',
+            'phone.string' => ' الرقم يجب أن يكون نصًا.',
+            'phone.max' => ' الرقم لا يجب أن يتجاوز 255 حرفًا.',
+            'phone.unique' => ' الرقم مستخدم بالفعل.',
             'avatar.image' => 'الصورة الشخصية يجب أن تكون صورة.',
             'avatar.mimes' => 'الصورة الشخصية يجب أن تكون من نوع png, jpg, أو jpeg.',
             'avatar.mimetypes' => 'الصورة الشخصية يجب أن تكون من نوع image/jpeg, image/png, أو image/jpg.',

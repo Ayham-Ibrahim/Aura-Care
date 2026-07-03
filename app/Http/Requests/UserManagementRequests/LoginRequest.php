@@ -36,7 +36,7 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'phone' => 'رقم الواتساب',
+            'phone' => 'الرقم',
             'password' => 'كلمة المرور',
             'type' => 'نوع المستخدم',
             'fcm_token' => 'توكن الاشعارات',

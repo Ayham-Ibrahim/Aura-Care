@@ -47,7 +47,7 @@ class StoreUserFormRequest extends FormRequest
     {
         return [
             'name' => 'الاسم',
-            'phone' => 'رقم الواتساب',
+            'phone' => 'الرقم',
             'password' => 'كلمة المرور',
             'password_confirmation' => 'تأكيد كلمة المرور',
             'v_location' => 'الاحداثيات العمودية',

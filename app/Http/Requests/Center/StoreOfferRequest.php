@@ -25,7 +25,7 @@ class StoreOfferRequest extends FormRequest
             'discount_percentage' => 'required|numeric|min:0|max:100',
             'from' => 'required|date',
             'to' => 'required|date|after_or_equal:from',
-            'description' => 'nullable|string|max:2000',
+            'description' => 'required|string|max:2000',
             'image' => 'nullable||image
                         |mimes:png,jpg,jpeg
                         |mimetypes:image/jpeg,image/png,image/jpg
@@ -47,6 +47,7 @@ class StoreOfferRequest extends FormRequest
             'to.required' => 'حقل تاريخ النهاية مطلوب.',
             'to.date' => 'حقل تاريخ النهاية يجب أن يكون تاريخًا صالحًا.',
             'to.after_or_equal' => 'حقل تاريخ النهاية يجب أن يكون بعد أو يساوي تاريخ البداية.',
+            'description.required' => 'حقل الوصف مطلوب.',
             'description.string' => 'حقل الوصف يجب أن يكون نصًا.',
             'description.max' => 'حقل الوصف لا يمكن أن يتجاوز 2000 حرف.',
             'image.image' => 'الملف المرفق يجب أن يكون صورة.',

@@ -50,11 +50,11 @@ class UserManagementService extends Service
                 'name'              => $data['name'],
                 'phone'             => $data['phone'],
                 'gender'            => $data['gender'],
-                'age'               => $data['age'],
+                'age'               => $data['age'] ?? null,
                 'avatar'            => isset($data['avatar']) ? FileStorage::storeFile($data['avatar'], 'avatars', 'img') : null,
                 'password'          => Hash::make($data['password']),
-                'v_location'        => $data['v_location'],
-                'h_location'        => $data['h_location'],
+                'v_location'        => $data['v_location'] ?? null,
+                'h_location'        => $data['h_location'] ?? null,
                 'phone_verified_at' => null, // غير مؤكد
             ]);
             if ($data['fcm_token'] ?? false) {

@@ -27,13 +27,13 @@ class StoreUserFormRequest extends FormRequest
             'phone'    => 'required|string|max:255|unique:users,phone',
             'password' => 'required|string|min:6|confirmed',
             'gender' => 'required|string|max:255|in:male,female',
-            'age' => 'required|integer|min:0',
+            'age' => 'nullable|integer|min:0',
             'avatar' => 'nullable|image
                         |mimes:png,jpg,jpeg
                         |mimetypes:image/jpeg,image/png,image/jpg
                         |max:5000',
-            'v_location' => 'required|string|max:255',
-            'h_location' => 'required|string|max:255',
+            'v_location' => 'nullable|string|max:255',
+            'h_location' => 'nullable|string|max:255',
             // 'is_admin' => 'nullable|boolean|in:0,1',
             'fcm_token' => 'nullable|string|min:10|max:255',
         ];

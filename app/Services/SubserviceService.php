@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Models\ManageSubservice;
 use App\Models\Subservice;
 use App\Models\Service;
-use Illuminate\Support\Facades\Log;
 
 class SubserviceService extends Service
 {
     public function getAllSubservices()
     {
-        return Subservice::select('id', 'name', 'image', 'service_id')->with('service:id,name')->get();
+        return Subservice::select('id', 'name', 'service_id', 'center_id')
+            ->with('service:id,name', 'center:id,name')
+            ->get();
     }
 
     /**
@@ -23,84 +24,22 @@ class SubserviceService extends Service
     {
         return Service::select('id', 'name', 'image')
             ->with(['subservices' => function ($q) {
-                $q->select('id', 'name', 'image', 'service_id')->orderBy('name');
+                $q->select('id', 'name', 'service_id', 'center_id')->with('center:id,name')->orderBy('name');
             }])
             ->orderBy('name')
             ->get();
     }
 
-    public function createSubservice(array $data)
-    {
-        try {
-            $subservice = Subservice::create([
-                'name' => $data['name'],
-                'service_id' => $data['service_id'],
-                'image' => FileStorage::storeFile($data['image'], 'Subservice', 'img'),
-            ]);
-
-            return $subservice;
-        } catch (\Exception $e) {
-            Log::error('Error creating subservice', ['data' => $data, 'error' => $e->getMessage()]);
-            $this->throwExceptionJson('حدث خطأ ما أثناء انشاء الخدمة الفرعية');
-        }
-    }
-
-    public function updateSubservice(Subservice $subservice, array $data)
-    {
-        try {
-            $subservice->update([
-                'name' => $data['name'] ?? $subservice->name,
-                'service_id' => $data['service_id'] ?? $subservice->service_id,
-                'image' => FileStorage::fileExists(
-                    $data['image'] ?? null,
-                    $subservice->image,
-                    'Subservice',
-                    'img'
-                ) ?? $subservice->image,
-            ]);
-
-            return $subservice;
-        } catch (\Exception $e) {
-            Log::error('Error updating subservice', ['subservice_id' => $subservice->id, 'data' => $data, 'error' => $e->getMessage()]);
-            $this->throwExceptionJson('حدث خطأ ما أثناء تعديل الخدمة الفرعية');
-        }
-    }
-
-    public function deleteSubservice(Subservice $subservice): void
-    {
-        try {
-            FileStorage::deleteFile($subservice->image);
-            $subservice->delete();
-        } catch (\Exception $e) {
-            Log::error('Error deleting subservice', ['subservice_id' => $subservice->id, 'error' => $e->getMessage()]);
-            $this->throwExceptionJson('حدث خطأ ما أثناء حذف الخدمة الفرعية');
-        }
-    }
-
-    public function deleteMultipleSubservices($data): void
-    {
-        try {
-            $subservices = Subservice::whereIn('id', $data['ids'])->get();
-
-            foreach ($subservices as $subservice) {
-                $this->deleteSubservice($subservice);
-            }
-        } catch (\Exception $e) {
-            Log::error('Error deleting multiple subservices', ['subservice_ids' => $data['ids'], 'error' => $e->getMessage()]);
-            $this->throwExceptionJson('حدث خطأ ما أثناء حذف الخدمات الفرعية');
-        }
-    }
-
     public function getSubservicesByServiceForUser($serviceId)
     {
         return Subservice::where('service_id', $serviceId)
-            ->select('id', 'name', 'image')
+            ->select('id', 'name')
             ->get();
     }
 
     public function getSubservicesByIdForUser(ManageSubservice $manageSubservice)
     {
-        $manageSubservice->load(['subservice:id,name,image', 'images', 'offers' => function ($query) {
+        $manageSubservice->load(['subservice:id,name', 'images', 'offers' => function ($query) {
             $query->with('manageSubservices')->where('from', '<=', now())
                 ->where('to', '>=', now());
         }]);
@@ -126,7 +65,6 @@ class SubserviceService extends Service
             'points' => $manageSubservice->points,
             'from' => $manageSubservice->from,
             'to' => $manageSubservice->to,
-            'image' => $manageSubservice->image ?? $manageSubservice->subservice->image,
             'description' => $manageSubservice->description,
             'completion_time' => $manageSubservice->completion_time,
             'equipment' => $manageSubservice->equipment,

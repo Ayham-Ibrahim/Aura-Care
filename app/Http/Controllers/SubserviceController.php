@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Subservice\multipleDeleteSubserviceRequest;
-use App\Http\Requests\Subservice\StoreSubserviceRequest;
-use App\Http\Requests\Subservice\UpdateSubserviceRequest;
 use App\Models\ManageSubservice;
 use App\Models\Subservice;
 use App\Services\SubserviceService;
@@ -34,33 +31,9 @@ class SubserviceController extends Controller
         return $this->success($grouped, 'تم جلب الخدمات الفرعية مجمعة حسب الخدمة الرئيسية');
     }
 
-    public function store(StoreSubserviceRequest $request)
-    {
-        $subservice = $this->subserviceService->createSubservice($request->validated());
-        return $this->createdResponse($subservice, 'تم انشاء الخدمة الفرعية بنجاح');
-    }
-
     public function show(Subservice $subservice)
     {
-        return $this->success($subservice, 'تم جلب الخدمة الفرعية بنجاح');
-    }
-
-    public function update(UpdateSubserviceRequest $request, Subservice $subservice)
-    {
-        $data = $this->subserviceService->updateSubservice($subservice, $request->validated());
-        return $this->success($data, 'تم تعديل الخدمة الفرعية بنجاح');
-    }
-
-    public function destroy(Subservice $subservice)
-    {
-        $this->subserviceService->deleteSubservice($subservice);
-        return $this->success(null, 'تم حذف الخدمة الفرعية بنجاح', 204);
-    }
-
-    public function multipleDelete(multipleDeleteSubserviceRequest $request)
-    {
-        $this->subserviceService->deleteMultipleSubservices($request->validated());
-        return $this->success(null, 'تم حذف الخدمات الفرعية بنجاح', 204);
+        return $this->success($subservice->load('service:id,name', 'center:id,name'), 'تم جلب الخدمة الفرعية بنجاح');
     }
 
     public function getSubservicesByServiceForUser($serviceId)
@@ -71,6 +44,10 @@ class SubserviceController extends Controller
 
     public function getsubservicesByIdForUser(ManageSubservice $subservice)
     {
+        if (!$subservice->is_active || is_null($subservice->price) || !$subservice->center?->is_active) {
+            return $this->notFoundResponse('الخدمة الفرعية غير متاحة حالياً');
+        }
+
         $subservice = $this->subserviceService->getSubservicesByIdForUser($subservice);
         return $this->success($subservice, 'تم جلب الخدمة الفرعية بنجاح');
     }

@@ -94,10 +94,10 @@ Route::prefix('admin')->middleware([IsAdmin::class,'auth:sanctum'])->group(funct
     Route::post('services/multiple-delete', [ServiceController::class, 'multipleDelete']);
     Route::get('services/by-section/{section}', [ServiceController::class, 'getServicesBySection']);
 
-    Route::apiResource('subservices', SubserviceController::class);
-    Route::post('subservices/multiple-delete', [SubserviceController::class, 'multipleDelete']);
+    // Subservices are created by centers; admin can only view them
     // Subservices grouped by main service
     Route::get('subservices/by-service', [SubserviceController::class, 'groupedByService']);
+    Route::apiResource('subservices', SubserviceController::class)->only(['index', 'show']);
 
     Route::get('centers/pending', [CenterController::class, 'getPendingCenters']);
     Route::apiResource('centers', CenterController::class);
@@ -200,6 +200,7 @@ Route::prefix('user')->group(function () {
     Route::get('centers/section/{section}', [CenterController::class, 'getCentersBySection']);
     Route::get('centers/subservices/id/{subservice}', [SubserviceController::class, 'getsubservicesByIdForUser']);
 
+    // deprecated: kept for old app versions, the new flow is service -> centers -> center subservices
     Route::get('subservice/service/{service}', [SubserviceController::class, 'getSubservicesByServiceForUser']);
     Route::get('center/subservice/{subservice}', [CenterController::class, 'getCentersBySubservice']);
 
@@ -218,6 +219,7 @@ Route::prefix('center')->middleware(['auth:sanctum'])->group(function () {
     // Center Services
     Route::get('services', [CenterController::class, 'getServices']);
     Route::get('subservices/{service_id}', [CenterController::class, 'showSubservicesByService']);
+    Route::post('subservices', [CenterController::class, 'storeSubservice']);
     Route::patch('subservices', [CenterController::class, 'updateSubservice']);
     Route::get('subservices/id/{subservice}', [CenterController::class, 'getSubservicesById']);
     Route::delete('subservices/images/{image}', [CenterController::class, 'deleteSubserviceImage']);

@@ -50,8 +50,8 @@ class DashboardService extends Service
             // return Offer::all();
             return Offer::with([
                 'center:id,name,logo,rating,location_v,location_h,verification_status',
-                'manageSubservices:id,price,image,subservice_id',
-                'manageSubservices.subservice:id,name,image'
+                'manageSubservices:id,price,subservice_id',
+                'manageSubservices.subservice:id,name'
             ])
                 ->select('id', 'center_id', 'image', 'description', 'discount_value', 'from', 'to', 'discount_percentage')
                 ->where('from', '<=', Carbon::now())
@@ -90,7 +90,6 @@ class DashboardService extends Service
                             return [
                                 'id' => $manageSubservice->id,
                                 'name' => $manageSubservice->subservice->name ?? null,
-                                'image' => $manageSubservice->image ? $manageSubservice->image : $manageSubservice->subservice->image,
                                 'price' => $manageSubservice->price,
                             ];
                         }),
@@ -167,9 +166,9 @@ class DashboardService extends Service
     {
         $subservice = ManageSubservice::with([
             'center',
-            'subservice:id,name,image',
+            'subservice:id,name',
         ])
-            ->select('id', 'center_id', 'subservice_id', 'points', 'from', 'to','image')
+            ->select('id', 'center_id', 'subservice_id', 'points', 'from', 'to')
             ->when($search, function ($query) use ($search) {
                 $query
                     ->WhereHas('subservice', function ($query) use ($search) {
@@ -190,7 +189,7 @@ class DashboardService extends Service
         return $subservice->map(function (ManageSubservice $manageSubservice) {
             $center = $manageSubservice->center ? $manageSubservice->center : null;
             $center->is_verified = $center->verification_status == 'accepted';
-            $subservice = $manageSubservice->subservice ? $manageSubservice->subservice->only(['id', 'name', 'image']) : null;
+            $subservice = $manageSubservice->subservice ? $manageSubservice->subservice->only(['id', 'name']) : null;
             $distance = 0;
             if (Auth::check() && $center) {
                 $distance = $this->calculateDistance(Auth::user(), $center);
@@ -201,7 +200,6 @@ class DashboardService extends Service
             return [
                 'id' => $manageSubservice->id,
                 'name' => $subservice['name'],
-                'image' => $manageSubservice->image ? $manageSubservice->image : $subservice['image'],
                 'points' => $manageSubservice->points,
                 'from' => $manageSubservice->from,
                 'to' => $manageSubservice->to,

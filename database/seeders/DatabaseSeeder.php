@@ -29,7 +29,6 @@ class DatabaseSeeder extends Seeder
             SectionSeeder::class,
             UsersSeeder::class,
             ServicesSeeder::class,
-            SubservicesSeeder::class,
             CentersSeeder::class,
             PointsSeeder::class,
             CenterWorkingHoursSeeder::class,

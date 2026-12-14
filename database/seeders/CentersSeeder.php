@@ -78,17 +78,26 @@ class CentersSeeder extends Seeder
             $services = $center->section->services->random(2)->pluck('id')->toArray();
 
             $center->services()->attach($services);
-            $subServices = Subservice::whereIn('service_id', $services)->pluck('id')->toArray();
-            ManageSubservice::insert(
-                array_map(function ($subServiceId) use ($center) {
-                    return [
+
+            // كل مركز يضيف خدماته الفرعية بنفسه
+            foreach ($services as $serviceId) {
+                for ($i = 1; $i <= 2; $i++) {
+                    $subservice = Subservice::create([
+                        'name' => "خدمة فرعية {$i}",
+                        'service_id' => $serviceId,
                         'center_id' => $center->id,
-                        'subservice_id' => $subServiceId,
-                    ];
-                }, $subServices)
-            );
+                    ]);
+                    ManageSubservice::create([
+                        'center_id' => $center->id,
+                        'subservice_id' => $subservice->id,
+                        'price' => rand(10, 100) * 1000,
+                        'is_active' => true,
+                        'description' => "وصف {$subservice->name}",
+                    ]);
+                }
+            }
         }
 
-        $this->command->info( count($subServices) . ' ;;;manage_subservice.');
+        $this->command->info(ManageSubservice::count() . ' manage_subservice.');
     }
 }

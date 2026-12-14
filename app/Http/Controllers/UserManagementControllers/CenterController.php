@@ -7,6 +7,7 @@ use App\Http\Requests\Center\StoreCenterRequest;
 use App\Http\Requests\Center\StoreWorkRequest;
 use App\Http\Requests\Center\UpdateCenterRequest;
 use App\Http\Requests\Center\UpdateCenterSubsevrice;
+use App\Http\Requests\Center\StoreCenterSubservice;
 use App\Http\Requests\Center\UpdateCenterPaymentInfoRequest;
 use App\Http\Requests\Center\StoreCenterDocumentsRequest;
 use App\Http\Requests\Center\UpdateCenterLocation;
@@ -20,6 +21,7 @@ use App\Models\Service;
 use App\Models\Subservice;
 use App\Services\CenterService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class CenterController extends Controller
 {
@@ -89,6 +91,12 @@ class CenterController extends Controller
         return $this->success($subservices, 'تم الحصول على خدمات المركز الفرعية بنجاح');
     }
 
+    public function storeSubservice(StoreCenterSubservice $request)
+    {
+        $subservice = $this->centerService->createSubservice($request->validated());
+        return $this->createdResponse($subservice, 'تم انشاء الخدمة الفرعية بنجاح');
+    }
+
     public function updateSubservice(UpdateCenterSubsevrice $request)
     {
         $subservices = $this->centerService->editSubservices($request->validated());
@@ -106,6 +114,9 @@ class CenterController extends Controller
 
     public function deleteSubserviceImage(ManageSubserviceImage $image)
     {
+        if ($image->manageSubservice?->center_id != Auth::guard('center')->id()) {
+            return $this->notFoundResponse('الصورة غير موجودة');
+        }
         $image->delete();
         return $this->success(null, 'تم حذف صورة الخدمة الفرعية بنجاح', 200);
     }

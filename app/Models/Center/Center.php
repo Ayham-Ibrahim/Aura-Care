@@ -87,6 +87,11 @@ class Center extends Model
         return $this->hasMany(ManageSubservice::class);
     }
 
+    public function subservices()
+    {
+        return $this->hasMany(Subservice::class);
+    }
+
     /**
      * associated documents for identity/commercial record
      */

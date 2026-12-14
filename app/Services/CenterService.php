@@ -192,17 +192,6 @@ class CenterService extends Service
             // attach services if provided (array of ids)
             if (!empty($data['services']) && is_array($data['services'])) {
                 $center->services()->sync($data['services']);
-
-                // also attach all subservices under those services with default inactive status
-                $subServices = Subservice::whereIn('service_id', $data['services'])->pluck('id')->toArray();
-                ManageSubservice::insert(
-                    array_map(function ($subServiceId) use ($center) {
-                        return [
-                            'center_id' => $center->id,
-                            'subservice_id' => $subServiceId,
-                        ];
-                    }, $subServices)
-                );
             }
 
             // creating a center we need default working hours (24/7)
@@ -238,17 +227,10 @@ class CenterService extends Service
             if (isset($data['services']) && is_array($data['services'])) {
                 $center->services()->sync($data['services']);
 
+                // deactivate (not delete) the center subservices of removed services to keep reservations
                 ManageSubservice::where('center_id', $center->id)->whereNotIn('subservice_id', function ($query) use ($data) {
                     $query->select('id')->from('subservices')->whereIn('service_id', $data['services']);
-                })->delete();
-
-                $subServices = Subservice::whereIn('service_id', $data['services'])->pluck('id')->toArray();
-                foreach ($subServices as $subServiceId) {
-                    ManageSubservice::firstOrCreate([
-                        'center_id' => $center->id,
-                        'subservice_id' => $subServiceId,
-                    ]);
-                }
+                })->update(['is_active' => false]);
             }
             DB::commit();
 
@@ -474,7 +456,7 @@ class CenterService extends Service
         try {
             return ManageSubservice::with([
                 'center:id,name,logo',
-                'subservice:id,name,image'
+                'subservice:id,name'
             ])
                 ->select('id', 'center_id', 'subservice_id', 'points', 'from', 'to')
                 ->where('activating_points', '=', 1)
@@ -488,24 +470,46 @@ class CenterService extends Service
     {
         try {
             $center = Auth::guard('center')->user();
-            $subservices = Subservice::with(['manageSubservices' => function ($query) use ($center) {
-                $query->where('center_id', $center->id)->select('id', 'is_active', 'center_id', 'subservice_id', 'image');
-            }])->where('service_id', $service_id)->get();
-            // $subservices = Subservice::where('service_id', $service_id)->get();
-
-            $subservices->each(function ($subservice) {
-                $subservice->is_active = $subservice->manageSubservices->isNotEmpty()
-                    ? $subservice->manageSubservices->first()->is_active
-                    : 0;
-                $subservice->image = $subservice->manageSubservices->first()->image
-                    ? $subservice->manageSubservices->first()->image
-                    : $subservice->image;
-                unset($subservice->manageSubservices);
-            });
-            return $subservices;
+            return Subservice::with('manageSubservice:id,subservice_id,is_active,price')
+                ->where('center_id', $center->id)
+                ->where('service_id', $service_id)
+                ->get()
+                ->map(function ($subservice) {
+                    return [
+                        'id' => $subservice->id,
+                        'name' => $subservice->name,
+                        'service_id' => $subservice->service_id,
+                        'is_active' => $subservice->manageSubservice->is_active ?? 0,
+                        'price' => $subservice->manageSubservice->price ?? null,
+                    ];
+                });
         } catch (\Exception $e) {
             Log::error('Error fetching subservices for center', ['center_id' => $center->id, 'error' => $e->getMessage()]);
             $this->throwExceptionJson('حدث خطاء ما اثناء جلب الخدمات الخاصة بالمركز');
+        }
+    }
+
+    public function createSubservice($data)
+    {
+        $center = Auth::guard('center')->user();
+        try {
+            DB::beginTransaction();
+            $subservice = Subservice::create([
+                'name' => $data['name'],
+                'service_id' => $data['service_id'],
+                'center_id' => $center->id,
+            ]);
+            $manage_subservice = ManageSubservice::create([
+                'center_id' => $center->id,
+                'subservice_id' => $subservice->id,
+            ]);
+            $this->fillManageSubservice($manage_subservice, $data);
+            DB::commit();
+            return $manage_subservice->load('subservice:id,name', 'images');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error creating subservice for center', ['center_id' => $center->id, 'error' => $e->getMessage()]);
+            $this->throwExceptionJson('حدث خطاء ما اثناء انشاء الخدمة الفرعية');
         }
     }
 
@@ -514,40 +518,18 @@ class CenterService extends Service
         $center = Auth::guard('center')->user();
         $manage_subservice = $center->manageSubservices()->where('subservice_id', $data['subservice_id'])->first();
 
-        // if (!$manage_subservice) {
-        //     $this->throwExceptionJson('الخدمة الفرعية غير موجودة للمركز');
-        // }
-
         if (!$manage_subservice) {
-            ManageSubservice::firstOrCreate([
-                'center_id' => $center->id,
-                'subservice_id' => $data['subservice_id'],
-            ]);
-            $manage_subservice = $center->manageSubservices()->where('subservice_id', $data['subservice_id'])->first();
+            $this->throwExceptionJson('الخدمة الفرعية غير موجودة للمركز', 404);
         }
 
         try {
             DB::beginTransaction();
-            $manage_subservice->update([
-                'price' => $data['price'] ?? $manage_subservice->price,
-                'is_active' => $data['is_active'] ?? $manage_subservice->is_active,
-                'activating_points' => $data['activating_points'] ?? $manage_subservice->activating_points,
-                'points' => $data['points'] ?? $manage_subservice->points,
-                'from' => $data['from'] ?? $manage_subservice->from,
-                'to' => $data['to'] ?? $manage_subservice->to,
-                'image' => FileStorage::fileExists($data['image'] ?? null, $manage_subservice->image, 'ManageSubservice', 'img') ?? $manage_subservice->image,
-                'description' => $data['description'] ?? $manage_subservice->description,
-                'completion_time' => $data['completion_time'] ?? $manage_subservice->completion_time,
-                'equipment' => $data['equipment'] ?? $manage_subservice->equipment,
-            ]);
-            foreach ($data['images'] ?? [] as $image) {
-                ManageSubserviceImage::create([
-                    'manage_subservice_id' => $manage_subservice->id,
-                    'image' => FileStorage::storeFile($image, 'ManageSubserviceImages', 'img'),
-                ]);
+            if (isset($data['name'])) {
+                $manage_subservice->subservice->update(['name' => $data['name']]);
             }
+            $this->fillManageSubservice($manage_subservice, $data);
             DB::commit();
-            return $manage_subservice->load('subservice:id,name,image');
+            return $manage_subservice->load('subservice:id,name', 'images');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error editing subservices for center', ['center_id' => $center->id, 'error' => $e->getMessage()]);
@@ -555,33 +537,39 @@ class CenterService extends Service
         }
     }
 
+    protected function fillManageSubservice(ManageSubservice $manage_subservice, array $data): void
+    {
+        $manage_subservice->update([
+            'price' => $data['price'] ?? $manage_subservice->price,
+            'is_active' => $data['is_active'] ?? $manage_subservice->is_active,
+            'activating_points' => $data['activating_points'] ?? $manage_subservice->activating_points,
+            'points' => $data['points'] ?? $manage_subservice->points,
+            'from' => $data['from'] ?? $manage_subservice->from,
+            'to' => $data['to'] ?? $manage_subservice->to,
+            'description' => $data['description'] ?? $manage_subservice->description,
+            'completion_time' => $data['completion_time'] ?? $manage_subservice->completion_time,
+            'equipment' => $data['equipment'] ?? $manage_subservice->equipment,
+        ]);
+        foreach ($data['images'] ?? [] as $image) {
+            ManageSubserviceImage::create([
+                'manage_subservice_id' => $manage_subservice->id,
+                'image' => FileStorage::storeFile($image, 'ManageSubserviceImages', 'img'),
+            ]);
+        }
+    }
+
     public function subservicesById(Subservice $subservice)
     {
         try {
             $center = Auth::guard('center')->user();
-            $manage_subservice = ManageSubservice::with(['subservice:id,name,image', 'images'])->where('center_id', $center->id)
+            $manage_subservice = ManageSubservice::with(['subservice:id,name', 'images'])->where('center_id', $center->id)
                 ->where('subservice_id', $subservice->id)
                 ->first();
 
             if (!$manage_subservice) {
-                // return 1;
-                $serivce_id = $subservice->service_id;
-                $services = $center->services()->pluck('services.id')->toArray();
-                if (!in_array($serivce_id, $services)) {
-                    return null;
-                }
-                $manage_subservice = ManageSubservice::create([
-                    'center_id' => $center->id,
-                    'subservice_id' => $subservice->id,
-                ]);
-                $manage_subservice = ManageSubservice::with('subservice:id,name,image')->where('center_id', $center->id)
-                    ->where('subservice_id', $subservice->id)
-                    ->first();
+                return null;
             }
             $manage_subservice->id = $subservice->id;
-            $manage_subservice->subservice->image = $manage_subservice->image ? $manage_subservice->image
-                : $subservice->image;
-
 
             return $manage_subservice;
         } catch (\Exception $e) {
@@ -621,7 +609,7 @@ class CenterService extends Service
                 ->withwherehas('manageSubservices', function ($query) use ($service) {
                     $query->whereHas('subservice', function ($q) use ($service) {
                         $q->where('service_id', $service->id);
-                    })->where('is_active', 1);
+                    })->where('is_active', 1)->whereNotNull('price');
                 })
                 ->with('ratings')
                 // ->select('id', 'name', 'logo', 'cover_image', 'verification_status', 'rating', 'location_h', 'location_v')
@@ -650,9 +638,8 @@ class CenterService extends Service
                         'is_verified' => $center->verification_status == 'accepted',
                         'subservices' => $center->manageSubservices->map(function ($manageSubservice) {
                             return [
-                                'id' => $manageSubservice->subservice_id,
+                                'id' => $manageSubservice->id,
                                 'name' => $manageSubservice->subservice->name,
-                                'image' => $manageSubservice->image ? $manageSubservice->image : $manageSubservice->subservice->image,
                                 'price' => $manageSubservice->price,
                                 'description' => $manageSubservice->description
                             ];

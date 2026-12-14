@@ -25,8 +25,8 @@ class OfferService extends Service
             ->select('id', 'discount_value', 'discount_percentage', 'from', 'to')
             ->with(['manageSubservices' => function ($query) {
                 $query
-                    ->select('manage_subservices.id', 'subservice_id', 'price','image') // جلب الحقول المطلوبة فقط
-                    ->with('subservice:id,name,image');
+                    ->select('manage_subservices.id', 'subservice_id', 'price') // جلب الحقول المطلوبة فقط
+                    ->with('subservice:id,name');
             }])
             ->get()
             ->map(function ($offer) {
@@ -35,7 +35,6 @@ class OfferService extends Service
                         return [
                             'id' => $manageSubservice->subservice->id,
                             'name' => $manageSubservice->subservice->name,
-                            'image' => $manageSubservice->image ?? $manageSubservice->subservice->image,
                         ];
                     });
                 
@@ -50,7 +49,7 @@ class OfferService extends Service
     /**
      * Get active subservices for the authenticated center.
      *
-     * Returns subservice id/name/image along with managed subservice price.
+     * Returns subservice id/name along with managed subservice price.
      *
      * @return \Illuminate\Support\Collection
      */
@@ -60,8 +59,8 @@ class OfferService extends Service
 
         return ManageSubservice::where('center_id', $centerId)
             ->where('is_active', 1)
-            ->with('subservice:id,name,image')
-            ->select('id', 'subservice_id', 'price','image')
+            ->with('subservice:id,name')
+            ->select('id', 'subservice_id', 'price')
             ->get()
             ->map(function ($manageSubservice) {
                 $subservice = $manageSubservice->subservice;
@@ -69,7 +68,6 @@ class OfferService extends Service
                 return [
                     'id' => $subservice->id,
                     'name' => $subservice->name,
-                    'image' => $manageSubservice->image ?? $subservice->image,
                     'price' => $manageSubservice->price,
                 ];
             })

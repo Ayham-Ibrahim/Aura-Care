@@ -153,7 +153,7 @@ class UserService extends Service
             $manage = ManageSubservice::with(['offers' => function ($query) {
                 $query->where('from', '<=', now())
                     ->where('to', '>=', now())->with('manageSubservices');
-            }, 'subservice'])->where('center_id', $centerId)->where('is_active', true)
+            }, 'subservice'])->where('center_id', $centerId)->where('is_active', true)->whereNotNull('price')
                 ->whereHas('subservice', function ($q) use ($serviceId) {
                     $q->where('service_id', $serviceId);
                 })
@@ -177,7 +177,6 @@ class UserService extends Service
                     return [
                         'id' => $manage ? $manage->id : null,
                         'name' => $sub->name,
-                        'image' => $manage->image ?? $sub->image,
                         'price' =>  $manage->price,
                         'has_active_offers' => $has_offer,
                         'new_price' => $has_offer ? $new_price : null,

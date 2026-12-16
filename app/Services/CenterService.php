@@ -388,7 +388,7 @@ class CenterService extends Service
             ]);
             return $center->only(['logo', 'cover_image', 'about_center']);
         } catch (\Exception $e) {
-            Log::error('Error updating center branding', ['center_id' => Auth::guard('center')->id(), 'data' => $data, 'error' => $e->getMessage()]);
+            Log::error('Error updating center branding', ['center_id' => Auth::guard('center')->user()?->id, 'data' => $data, 'error' => $e->getMessage()]);
             $this->throwExceptionJson('حدث خطأ ما أثناء تعديل بيانات المركز');
         }
     }

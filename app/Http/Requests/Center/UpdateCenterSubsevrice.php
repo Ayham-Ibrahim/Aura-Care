@@ -26,7 +26,7 @@ class UpdateCenterSubsevrice extends FormRequest
         return [
             'subservice_id' => [
                 'required',
-                Rule::exists('subservices', 'id')->where('center_id', auth()->guard('center')->id()),
+                Rule::exists('subservices', 'id')->where('center_id', auth()->guard('center')->user()?->id),
             ],
             'name' => 'sometimes|string|max:255',
             'price' => 'sometimes|numeric|min:0',

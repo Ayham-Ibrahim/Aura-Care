@@ -114,7 +114,7 @@ class CenterController extends Controller
 
     public function deleteSubserviceImage(ManageSubserviceImage $image)
     {
-        if ($image->manageSubservice?->center_id != Auth::guard('center')->id()) {
+        if ($image->manageSubservice?->center_id != Auth::guard('center')->user()?->id) {
             return $this->notFoundResponse('الصورة غير موجودة');
         }
         $image->delete();

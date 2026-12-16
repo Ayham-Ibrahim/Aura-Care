@@ -22,7 +22,7 @@ class StoreCenterSubservice extends FormRequest
      */
     public function rules(): array
     {
-        $centerId = auth()->guard('center')->id();
+        $centerId = auth()->guard('center')->user()?->id;
 
         return [
             // الخدمة الرئيسية يجب أن تكون من خدمات المركز

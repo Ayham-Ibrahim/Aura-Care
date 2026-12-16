@@ -318,7 +318,7 @@ class CommentService extends Service
                 ];
             });
         } catch (\Exception $e) {
-            Log::error('Error fetching comments for center', ['center_id' => Auth::guard('center')->id(), 'error' => $e->getMessage()]);
+            Log::error('Error fetching comments for center', ['center_id' => Auth::guard('center')->user()?->id, 'error' => $e->getMessage()]);
             $this->throwExceptionJson('حدث خطأ ما أثناء جلب تعليقات المركز');
         }
     }

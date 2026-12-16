@@ -503,6 +503,8 @@ class CenterService extends Service
                 'center_id' => $center->id,
                 'subservice_id' => $subservice->id,
             ]);
+            // load DB defaults (points, is_active, ...) so fillManageSubservice doesn't write nulls
+            $manage_subservice->refresh();
             $this->fillManageSubservice($manage_subservice, $data);
             DB::commit();
             return $manage_subservice->load('subservice:id,name', 'images');
